@@ -640,6 +640,20 @@
     .step,.trust-card{break-inside:avoid;page-break-inside:avoid;}
     .hero{break-inside:avoid;}
   }
+  /* ---------- buscador arriba ---------- */
+  .topsearch{max-width:1180px;margin:0 auto;padding:0 16px 8px;}
+  @media(min-width:720px){.topsearch{padding:0 28px 10px;}}
+  .topsearch .search-box{padding:9px 13px;}
+  .topsearch .search-box input{font-size:16px;}
+  #catalogo,#gridSection{scroll-margin-top:var(--topbar-h,170px);}
+  @media(min-width:720px){.filter-pop{top:var(--topbar-h,170px);}}
+  /* mientras se busca: solo los resultados, sin portada ni vitrinas */
+  body.searching .hero,
+  body.searching #ofertasBlock,
+  body.searching #destacadosBlock{display:none;}
+  body.searching #gridSection{padding-top:14px;}
+  body.searching #catalogo,
+  body.searching #gridSub{display:none;}
 </style>
 
 <div class="topbar">
@@ -654,6 +668,12 @@
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.9-2-1-.3-.1-.5-.1-.6.1-.2.3-.7 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5C10 9 9.4 7.6 9.2 7c-.2-.5-.4-.5-.6-.5h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s1 2.6 1.1 2.7c.1.2 2 3 4.7 4.2.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.3-.1-.2-.3-.2-.6-.4z"/><path d="M12 2C6.5 2 2 6.5 2 12c0 1.9.5 3.6 1.4 5.1L2 22l5-1.3c1.4.8 3.1 1.2 4.9 1.2 5.5 0 10-4.5 10-10S17.5 2 12 2zm0 18.2c-1.6 0-3.2-.4-4.5-1.2l-.3-.2-3 .8.8-2.9-.2-.3C4 15.1 3.5 13.6 3.5 12c0-4.7 3.8-8.5 8.5-8.5s8.5 3.8 8.5 8.5-3.8 8.5-8.5 8.5z"/></svg>
       WhatsApp
     </a>
+  </div>
+  <div class="topsearch">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="search" id="searchInput" enterkeyhint="search" aria-label="Buscar producto o referencia" placeholder="Busca por marca o referencia…">
+    </div>
   </div>
   <div class="catnav-outer">
     <div class="catnav" id="catNav"></div>
@@ -685,14 +705,10 @@
 
 <main class="wrap">
   <section class="search-row" id="catalogo">
-    <div class="search-box">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <input type="text" id="searchInput" placeholder="¿Qué estás buscando? Ej: Nike, gorra, running…">
-    </div>
     <p class="result-count" id="resultCount"></p>
   </section>
 
-  <section class="block">
+  <section class="block" id="ofertasBlock">
     <div class="ofertas-shell" id="ofertasSection">
       <div class="block-head">
         <div>
@@ -706,7 +722,7 @@
     </div>
   </section>
 
-  <section class="block">
+  <section class="block" id="destacadosBlock">
     <div class="block-head">
       <div>
         <h2>🔥 Más buscados</h2>
@@ -1135,8 +1151,8 @@ function matches(p, f){
   if(activeCat === 'ropa' && p.type !== 'Ropa') return false;
   if(f.q){
     const hay = `${p.brand} ${p.name} ${p.sku} ${genLabel(p.gender)} ${p.type}`.toLowerCase();
-    const hayCompact = hay.replace(/\s+/g,'');
-    const qCompact = f.q.replace(/\s+/g,'');
+    const hayCompact = hay.replace(/[\s-]+/g,'');
+    const qCompact = f.q.replace(/[\s-]+/g,'');
     if(!hay.includes(f.q) && !hayCompact.includes(qCompact)) return false;
   }
   if(activeBrand && p.brand !== activeBrand) return false;
@@ -1152,9 +1168,20 @@ function render(){
   document.getElementById('resultCount').textContent = `${list.length} producto${list.length===1?'':'s'} encontrado${list.length===1?'':'s'}`;
   document.getElementById('gridCount').textContent = `${list.length} producto${list.length===1?'':'s'}`;
   const titles = {hombre:'Hombre', mujer:'Mujer', nino:'Niño', accesorios:'Accesorios', ropa:'Ropa', ofertas:'Ofertas'};
-  document.getElementById('gridTitle').textContent = activeCat ? titles[activeCat] : 'Todo el catálogo';
+  document.getElementById('gridTitle').textContent = f.q ? 'Resultados' : activeCat ? titles[activeCat] : 'Todo el catálogo';
 }
-document.getElementById('searchInput').addEventListener('input', render);
+const searchInput = document.getElementById('searchInput');
+searchInput.addEventListener('input', ()=>{
+  document.body.classList.toggle('searching', searchInput.value.trim() !== '');
+  render();
+  window.scrollTo(0, 0);
+});
+// "buscar" en el teclado del celular: cerrarlo para ver los resultados
+searchInput.addEventListener('keydown', e=>{ if(e.key === 'Enter') searchInput.blur(); });
+// alto del encabezado fijo, para que no tape títulos ni menús
+new ResizeObserver(()=>{
+  document.documentElement.style.setProperty('--topbar-h', document.querySelector('.topbar').offsetHeight + 'px');
+}).observe(document.querySelector('.topbar'));
 
 /* ---------------- ofertas rail ---------------- */
 // Vitrina con una muestra: mostrar TODAS las ofertas aquí (pueden ser 170+)
